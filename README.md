@@ -147,6 +147,10 @@ Two failures come back as JSON-RPC errors (`McpError`), not as `isError` tool re
 
 The server starts without credentials so clients can list its tools. Tool calls fail with the `-32600` error until both variables are set.
 
+### Agent feedback (opt-in)
+
+Set `PODCASTINDEX_AGENT_FEEDBACK=1` to let agents report problems with this server. It adds a `send_feedback` tool and an optional `intent` field on every tool, and logs each call's tool name, intent, outcome and duration (never arguments or results) to owner-only files in `~/.podcastindex-mcp/feedback/`. Nothing leaves your machine, and `send_feedback` writes only to that local log. It is off by default, and with it off the 18-tool catalog is unchanged. See [docs/agent-feedback.md](docs/agent-feedback.md).
+
 ## Example Prompts
 
 Once configured, you can ask Claude things like:
