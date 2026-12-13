@@ -23,14 +23,17 @@ When enabled:
   It is the one tool that is not read-only: it writes to the local log below
   and nowhere else, so its annotations say `readOnlyHint: false`,
   `destructiveHint: false`, `idempotentHint: false`, `openWorldHint: false`.
-- **Every tool gains an optional `intent`.** It's a phrase of at most 200
-  characters naming the goal of the call. An empty or non-string value is
-  ignored and a longer one is truncated, so it can never fail the call. The
-  server removes it before the tool runs, so it never changes behaviour or a
-  Podcast Index request.
-- **Each call appends one line to a call log:** tool name, intent if given,
-  outcome (`ok`, `tool_error` or `error`) and duration. Other arguments and
-  results are never logged.
+- **Every tool except `send_feedback` gains an optional `intent`.** It's a
+  phrase of at most 200 characters naming the goal of the call. An empty or
+  non-string value is ignored and a longer one is truncated, so it can never
+  fail the call. The server removes it before the tool runs, so it never
+  changes behaviour or a Podcast Index request.
+- **Each call to any tool except `send_feedback` appends one line to a call
+  log:** tool name, intent if given, outcome (`ok`, `tool_error` or `error`)
+  and duration. Other arguments and results are never logged. `send_feedback`
+  writes only its report to the feedback file and gets no call-log line. A
+  call to an unknown tool name is not logged at all: its `intent` is stripped
+  and the call fails as usual.
 
 The default catalog (18 tools) and its schemas are unchanged when the setting
 is off.

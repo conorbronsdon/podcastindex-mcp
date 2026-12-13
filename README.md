@@ -109,7 +109,7 @@ Add to your project's `.mcp.json`:
 
 ## Tools
 
-This server is entirely read-only: every tool declares the MCP [tool annotations](https://modelcontextprotocol.io/docs/concepts/tools#tool-annotations) `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: true` (each call queries the external Podcast Index API), so clients know no call mutates anything and can skip write-consent prompts.
+All 18 Podcast Index tools are read-only: each declares the MCP [tool annotations](https://modelcontextprotocol.io/docs/concepts/tools#tool-annotations) `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: true` (each call queries the external Podcast Index API), so clients know no call mutates anything and can skip write-consent prompts. The only exception is the opt-in `send_feedback` tool (see [Agent feedback](#agent-feedback-opt-in)), which writes to a local log and is annotated accordingly.
 
 | Tool | Description |
 |------|-------------|
@@ -149,7 +149,7 @@ The server starts without credentials so clients can list its tools. Tool calls 
 
 ### Agent feedback (opt-in)
 
-Set `PODCASTINDEX_AGENT_FEEDBACK=1` to let agents report problems with this server. It adds a `send_feedback` tool and an optional `intent` field on every tool, and logs each call's tool name, intent, outcome and duration (never arguments or results) to owner-only files in `~/.podcastindex-mcp/feedback/`. Nothing leaves your machine, and `send_feedback` writes only to that local log. It is off by default, and with it off the 18-tool catalog is unchanged. See [docs/agent-feedback.md](docs/agent-feedback.md).
+Set `PODCASTINDEX_AGENT_FEEDBACK=1` to let agents report problems with this server. It adds a `send_feedback` tool and an optional `intent` field on every tool except `send_feedback`, and logs each of those calls' tool name, intent, outcome and duration (never arguments or results) to files in `~/.podcastindex-mcp/feedback/`. The files are owner-only (0700 folder, 0600 files) on macOS and Linux; on Windows they inherit the folder's access rules. `send_feedback` writes only its report to the feedback file and gets no call-log line, and calls to unknown tool names are not logged. Nothing leaves your machine. Agents are asked to use placeholders, but an `intent` or report can still contain user content, so review the files before sharing them. It is off by default, and with it off the 18-tool catalog is unchanged. See [docs/agent-feedback.md](docs/agent-feedback.md).
 
 ## Example Prompts
 
