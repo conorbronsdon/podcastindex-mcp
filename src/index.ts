@@ -2,7 +2,7 @@
 
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { PodcastIndexApiClient } from "./api-client.js";
-import { createServer } from "./server.js";
+import { createServer, type AgentFeedback } from "./server.js";
 import { ToolHandlers } from "./tool-handlers.js";
 
 const API_KEY = process.env.PODCASTINDEX_API_KEY ?? "";
@@ -18,13 +18,21 @@ if (!API_KEY || !API_SECRET) {
   );
 }
 
-const toolHandlers = new ToolHandlers(
-  new PodcastIndexApiClient(API_KEY, API_SECRET),
-  Boolean(API_KEY && API_SECRET)
-);
-createServer(toolHandlers)
-  .connect(new StdioServerTransport())
-  .catch(console.error);
+async function main(): Promise<void> {
+  const toolHandlers = new ToolHandlers(
+    new PodcastIndexApiClient(API_KEY, API_SECRET),
+    Boolean(API_KEY && API_SECRET)
+  );
+  let agentFeedback: AgentFeedback | undefined;
+  if (process.env.PODCASTINDEX_AGENT_FEEDBACK === "1") {
+    // Opt-in and stdio only; see docs/agent-feedback.md. Loaded only when enabled.
+    const { agentFeedback: enable, FeedbackLog, feedbackDir } = await import("./agent-feedback.js");
+    agentFeedback = enable(new FeedbackLog(feedbackDir()));
+  }
+  await createServer(toolHandlers, { agentFeedback }).connect(new StdioServerTransport());
+}
+
+main().catch(console.error);
 
 process.on("SIGINT", () => {
   process.exit(0);
