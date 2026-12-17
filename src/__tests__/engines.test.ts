@@ -32,7 +32,7 @@ describe("supported Node versions match CI (#36)", () => {
   });
 
   it("README prerequisite names only the oldest CI leg", () => {
-    const line = read("README.md").split("\n").find((l) => l.startsWith("- Node.js "));
+    const line = read("README.md").split(/\r?\n/).find((l) => l.startsWith("- Node.js "));
     expect(line).toBe(`- Node.js ${oldest.replace(/\.0$/, "")}+`);
   });
 });
