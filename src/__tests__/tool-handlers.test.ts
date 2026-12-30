@@ -453,7 +453,7 @@ describe("request timeout through the real client", () => {
     stall = false;
     const result = await loopbackHandlers(1_000).handleToolCall("stats_current", {});
     expect(result).toEqual({
-      content: [{ type: "text", text: JSON.stringify({ status: "true", count: 0 }, null, 2) }],
+      content: [{ type: "text", text: JSON.stringify({ status: "true", count: 0 }) }],
     });
   }, 2_000);
 });

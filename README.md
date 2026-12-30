@@ -113,9 +113,9 @@ All 18 Podcast Index tools are read-only: each declares the MCP [tool annotation
 
 | Tool | Description |
 |------|-------------|
-| `search_by_person` | Search for episodes where a person appeared as host or guest. Returns matches across all indexed podcasts. |
-| `search_by_term` | Full-text search across all podcasts by topic, show name, or keyword. |
-| `search_by_title` | Search for podcasts by title. |
+| `search_by_person` | Search all indexed podcasts for episodes that mention a person in the person tags, title, description, feed owner, or feed author. A match is not always a host or guest appearance. |
+| `search_by_term` | Search for podcasts whose title, author, or owner matches the search terms. Descriptions are not searched. |
+| `search_by_title` | Search for podcasts by exact title, or by similar titles with `similar: true`. |
 | `podcast_by_feed_url` | Look up a podcast by RSS feed URL. Returns feed ID, iTunes ID, categories, last update, and feed health. |
 | `podcast_by_feed_id` | Look up a podcast by its Podcast Index feed ID. Returns full metadata. |
 | `podcast_by_itunes_id` | Look up a podcast by its Apple Podcasts (iTunes) ID. |
@@ -126,11 +126,15 @@ All 18 Podcast Index tools are read-only: each declares the MCP [tool annotation
 | `episodes_live` | Get episodes that are currently live (actively streaming). |
 | `recent_episodes` | Get the most recently published episodes across the entire index. |
 | `recent_feeds` | Get the most recently updated podcast feeds across the index. |
-| `recent_new_feeds` | Get podcast feeds newly added to the index. |
+| `recent_new_feeds` | Get podcast feeds newly added to the index (the past 24 hours by default), newest first. |
 | `value_by_feed_id` | Get value4value (lightning payment) info for a podcast by feed ID. |
 | `value_by_feed_url` | Get value4value (lightning payment) info for a podcast by feed URL. |
 | `categories_list` | Get the full list of Podcast Index categories and their IDs. |
 | `stats_current` | Get current aggregate statistics for the Podcast Index. |
+
+### Response size
+
+List tools return 10 results unless you pass `max` (`recent_feeds` and `recent_new_feeds` return 40). Responses are compact JSON. When a list response is over 60,000 characters, the server cuts its descriptions to the longest limit that fits, from 4,000 down to 250 characters, and adds a second text block that says so. It never removes entries, so a call with `max` near 100 can still go over that size. Single-podcast and single-episode lookups are never cut.
 
 ### Typed errors
 

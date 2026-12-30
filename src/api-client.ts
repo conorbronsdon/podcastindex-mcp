@@ -28,6 +28,12 @@ import type {
  */
 export const REQUEST_TIMEOUT_MS = 30_000;
 
+/**
+ * Sent as `max` when the caller gives none, on the endpoints whose default the API does not document.
+ * It is the default their tool schemas advertise. /recent/* endpoints document their own (10 and 40).
+ */
+export const DEFAULT_MAX_RESULTS = 10;
+
 /** Request headers that carry or derive from the API credentials. */
 const AUTH_HEADER_NAMES = new Set(["x-auth-key", "x-auth-date", "authorization"]);
 
@@ -121,14 +127,14 @@ export class PodcastIndexApiClient {
 
   async searchByPerson(args: SearchByPersonArgs) {
     const params: Record<string, string | number | boolean> = { q: args.q };
-    if (args.max !== undefined) params.max = args.max;
+    params.max = args.max ?? DEFAULT_MAX_RESULTS;
     if (args.fulltext) params.fulltext = true;
     return this.get("/search/byperson", params);
   }
 
   async searchByTerm(args: SearchByTermArgs) {
     const params: Record<string, string | number | boolean> = { q: args.q };
-    if (args.max !== undefined) params.max = args.max;
+    params.max = args.max ?? DEFAULT_MAX_RESULTS;
     if (args.clean) params.clean = true;
     if (args.fulltext) params.fulltext = true;
     return this.get("/search/byterm", params);
@@ -144,7 +150,7 @@ export class PodcastIndexApiClient {
 
   async trendingPodcasts(args: TrendingPodcastsArgs) {
     const params: Record<string, string | number> = {};
-    if (args.max !== undefined) params.max = args.max;
+    params.max = args.max ?? DEFAULT_MAX_RESULTS;
     if (args.lang) params.lang = args.lang;
     if (args.cat) params.cat = args.cat;
     if (args.since !== undefined) params.since = args.since;
@@ -153,7 +159,7 @@ export class PodcastIndexApiClient {
 
   async episodesByFeedId(args: EpisodesByFeedIdArgs) {
     const params: Record<string, string | number | boolean> = { id: args.id };
-    if (args.max !== undefined) params.max = args.max;
+    params.max = args.max ?? DEFAULT_MAX_RESULTS;
     if (args.since !== undefined) params.since = args.since;
     if (args.fulltext) params.fulltext = true;
     return this.get("/episodes/byfeedid", params);
@@ -174,7 +180,8 @@ export class PodcastIndexApiClient {
 
   async searchByTitle(args: SearchByTitleArgs) {
     const params: Record<string, string | number | boolean> = { q: args.q };
-    if (args.max !== undefined) params.max = args.max;
+    params.max = args.max ?? DEFAULT_MAX_RESULTS;
+    if (args.similar) params.similar = true;
     if (args.clean) params.clean = true;
     if (args.fulltext) params.fulltext = true;
     return this.get("/search/bytitle", params);
@@ -188,7 +195,7 @@ export class PodcastIndexApiClient {
 
   async episodesLive(args: EpisodesLiveArgs) {
     const params: Record<string, string | number | boolean> = {};
-    if (args.max !== undefined) params.max = args.max;
+    params.max = args.max ?? DEFAULT_MAX_RESULTS;
     return this.get("/episodes/live", params);
   }
 
