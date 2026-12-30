@@ -125,7 +125,7 @@ describe("agent feedback when enabled", () => {
         { name: "stats_current", args: {} },
         { name: "categories_list", args: {} },
       ]);
-      // A guard that ignores unknown keys (all of them do) would otherwise let intent through to the client.
+      // The handler refuses unknown arguments, so an intent that got through would fail the call.
       for (const mock of Object.values(c.api)) {
         for (const call of mock.mock.calls) expect(JSON.stringify(call)).not.toContain("check");
       }
@@ -149,7 +149,7 @@ describe("agent feedback when enabled", () => {
       const result = await c.client.callTool({ name: "send_feedback", arguments: {
         message: "  Expected <podcast> feed health; got a generic error. Worked around by looking up the feed ID.  ",
         tool_name: "podcast_by_feed_url", category: "confusing_output", severity: "worked_around",
-        intent: "dropped", extra: "dropped" } });
+        intent: "dropped" } });
       expect(result.isError).not.toBe(true);
       expect(result.structuredContent).toEqual({ recorded: true });
       expect(JSON.stringify(result)).not.toContain(dir);

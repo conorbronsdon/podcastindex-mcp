@@ -57,6 +57,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         q: {
           type: "string",
@@ -83,6 +84,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         q: {
           type: "string",
@@ -113,6 +115,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         url: {
           type: "string",
@@ -129,6 +132,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -145,6 +149,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -176,6 +181,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -206,6 +212,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -234,6 +241,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {},
     },
   },
@@ -244,6 +252,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         q: {
           type: "string",
@@ -278,6 +287,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -298,6 +308,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -315,6 +326,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -331,6 +343,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         guid: {
           type: "string",
@@ -347,6 +360,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -363,6 +377,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         url: {
           type: "string",
@@ -379,6 +394,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -412,6 +428,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -441,6 +458,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {},
     },
   },
@@ -481,6 +499,28 @@ function invalidArguments(name: string): CallToolResult {
   };
 }
 
+/**
+ * Refuses arguments the tool does not advertise. Dropping them silently would let a mistyped filter
+ * return unfiltered results that look filtered. The agent-feedback wrapper removes `intent` before
+ * this runs. Unknown tool names fall through to the dispatcher's MethodNotFound error.
+ */
+function unknownArguments(name: string, args: unknown): CallToolResult | null {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool || typeof args !== "object" || args === null || Array.isArray(args)) return null;
+  const unknown = Object.keys(args).filter((key) => !Object.hasOwn(tool.inputSchema.properties, key));
+  if (!unknown.length) return null;
+  const names = unknown.map((key) => JSON.stringify(key)).join(", ");
+  const valid = Object.keys(tool.inputSchema.properties).length
+    ? `Valid arguments: ${describeArguments(tool)}`
+    : "This tool takes no arguments.";
+  return {
+    content: [
+      { type: "text" as const, text: `Unknown argument${unknown.length > 1 ? "s" : ""} for ${name}: ${names}. ${valid}` },
+    ],
+    isError: true,
+  };
+}
+
 export class ToolHandlers {
   private apiClient: PodcastIndexApiClient;
   private hasCredentials: boolean;
@@ -494,6 +534,8 @@ export class ToolHandlers {
     if (!this.hasCredentials) {
       throw new McpError(ErrorCode.InvalidRequest, MISSING_CREDENTIALS_MESSAGE);
     }
+    const refused = unknownArguments(name, args);
+    if (refused) return refused;
     try {
       switch (name) {
         case "search_by_person": {
