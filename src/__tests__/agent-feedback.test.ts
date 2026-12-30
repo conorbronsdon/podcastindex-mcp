@@ -214,6 +214,21 @@ describe("agent feedback when enabled", () => {
     expect(log.read(FEEDBACK_FILE, 2).map((r: any) => r.message)).toEqual(["first", "second"]);
   });
 
+  it("still records a report sent with an intent of any type, without the intent", async () => {
+    const dir = tempDir();
+    const c = await connected(dir);
+    try {
+      const intents = ["example goal", "", 42, true, null, ["a"], { a: 1 }, "x".repeat(5000)];
+      for (const [i, intent] of intents.entries()) {
+        const result = await c.client.callTool({ name: "send_feedback", arguments: { message: `report ${i}`, intent } }) as CallToolResult;
+        expect(result.structuredContent, `intent ${i}`).toEqual({ recorded: true });
+      }
+      const reports = lines(join(dir, FEEDBACK_FILE));
+      expect(reports.map(r => r.message)).toEqual(intents.map((_, i) => `report ${i}`));
+      for (const report of reports) expect(report).not.toHaveProperty("intent");
+    } finally { await c.close(); }
+  });
+
   it("rejects invalid reports before writing, with a do-not-retry error", async () => {
     const dir = tempDir();
     const c = await connected(dir);
