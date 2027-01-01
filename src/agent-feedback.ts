@@ -26,7 +26,7 @@ const MAX_MESSAGE = 2000;
 
 export const SEND_FEEDBACK_TOOL: Tool = {
   name: "send_feedback",
-  description: "Report a problem with this Podcast Index MCP server: a tool error, a missing capability, or confusing output or documentation. Call once per distinct problem, only when one occurred; if this call fails, do not retry. Saved to a local file on this computer for the server's operator; nothing is sent to Podcast Index or anywhere else. Use placeholders instead of user content.",
+  description: "Report a problem with this Podcast Index MCP server: a tool error, a missing capability, or confusing output or documentation. Call once per distinct problem, only when one occurred; if this call fails, do not retry unless the error asks you to. Saved to a local file on this computer for the server's operator; nothing is sent to Podcast Index or anywhere else. Use placeholders instead of user content.",
   inputSchema: {
     type: "object",
     properties: {
@@ -41,6 +41,7 @@ export const SEND_FEEDBACK_TOOL: Tool = {
       severity: { type: "string", enum: [...SEVERITIES], default: "friction" },
     },
     required: ["message"],
+    additionalProperties: false,
   },
   outputSchema: {
     type: "object",
@@ -106,6 +107,13 @@ function parseFeedback(args: Record<string, unknown>): FeedbackRecord | string {
 }
 
 function sendFeedback(log: FeedbackLog, args: Record<string, unknown>): CallToolResult {
+  const valid = Object.keys(SEND_FEEDBACK_TOOL.inputSchema.properties ?? {});
+  // `intent` is not advertised here, but every other tool takes it, so drop it instead of failing.
+  const unknown = Object.keys(args).filter(key => key !== "intent" && !valid.includes(key));
+  if (unknown.length) {
+    const names = unknown.map(key => JSON.stringify(key)).join(", ");
+    return { isError: true, structuredContent: { recorded: false }, content: [{ type: "text", text: `Unknown argument${unknown.length > 1 ? "s" : ""} for send_feedback: ${names}. Valid arguments: ${valid.join(", ")}. Nothing was recorded; send the report again without the unknown one.` }] };
+  }
   const parsed = parseFeedback(args);
   if (typeof parsed === "string") {
     return { isError: true, structuredContent: { recorded: false }, content: [{ type: "text", text: `Invalid feedback: ${parsed}. Do not retry.` }] };

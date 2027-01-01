@@ -18,8 +18,10 @@ When enabled:
   `category` (`tool_error`, `missing_capability`, `confusing_output`,
   `documentation`, `other`) and `severity` (`blocked`, `worked_around`,
   `friction`). The description asks for placeholders instead of names, IDs or
-  search terms, and says not to retry a failed report. The tool returns only
-  `recorded: true` or an error. It works without Podcast Index credentials.
+  search terms, and says not to retry a failed report unless the error asks for
+  it. The tool returns only `recorded: true` or an error. A report with an
+  unknown argument is refused with an error that asks for a corrected one; a
+  stray `intent` is dropped instead. It works without Podcast Index credentials.
   It is the one tool that is not read-only: it writes to the local log below
   and nowhere else, so its annotations say `readOnlyHint: false`,
   `destructiveHint: false`, `idempotentHint: false`, `openWorldHint: false`.

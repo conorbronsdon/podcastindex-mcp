@@ -113,9 +113,9 @@ All 18 Podcast Index tools are read-only: each declares the MCP [tool annotation
 
 | Tool | Description |
 |------|-------------|
-| `search_by_person` | Search for episodes where a person appeared as host or guest. Returns matches across all indexed podcasts. |
-| `search_by_term` | Full-text search across all podcasts by topic, show name, or keyword. |
-| `search_by_title` | Search for podcasts by title. |
+| `search_by_person` | Search all indexed podcasts for episodes that mention a person in the person tags, title, description, feed owner, or feed author. A match is not always a host or guest appearance. |
+| `search_by_term` | Search for podcasts whose title, author, or owner matches the search terms. Descriptions are not searched. |
+| `search_by_title` | Search for podcasts by exact title, or by similar titles with `similar: true`. |
 | `podcast_by_feed_url` | Look up a podcast by RSS feed URL. Returns feed ID, iTunes ID, categories, last update, and feed health. |
 | `podcast_by_feed_id` | Look up a podcast by its Podcast Index feed ID. Returns full metadata. |
 | `podcast_by_itunes_id` | Look up a podcast by its Apple Podcasts (iTunes) ID. |
@@ -126,17 +126,21 @@ All 18 Podcast Index tools are read-only: each declares the MCP [tool annotation
 | `episodes_live` | Get episodes that are currently live (actively streaming). |
 | `recent_episodes` | Get the most recently published episodes across the entire index. |
 | `recent_feeds` | Get the most recently updated podcast feeds across the index. |
-| `recent_new_feeds` | Get podcast feeds newly added to the index. |
+| `recent_new_feeds` | Get podcast feeds newly added to the index (the past 24 hours by default), newest first. |
 | `value_by_feed_id` | Get value4value (lightning payment) info for a podcast by feed ID. |
 | `value_by_feed_url` | Get value4value (lightning payment) info for a podcast by feed URL. |
 | `categories_list` | Get the full list of Podcast Index categories and their IDs. |
 | `stats_current` | Get current aggregate statistics for the Podcast Index. |
 
+### Response size
+
+List tools that take `max` return 10 results unless you pass it (`recent_feeds` and `recent_new_feeds` return 40). `categories_list` takes no arguments and returns the full list. Responses are compact JSON. When a list response is over 60,000 characters, the server cuts its descriptions to the longest limit that fits, from 4,000 down to 250 characters, and adds a second text block that says so. It never removes entries, so a call with `max` near 100 can still go over that size. Single-podcast and single-episode lookups are never cut.
+
 ### Typed errors
 
 API failures are mapped to a typed error hierarchy (`PodcastIndexError` base, with `AuthenticationError`, `RateLimitError`, `ValidationError`, `NotFoundError`, and `ServerError` subclasses keyed off HTTP status) in `src/errors.ts`. Every API failure (including network errors with no HTTP status, and requests that get no response within 30 seconds) comes back as a tool result with `isError: true`. The typed hierarchy makes the message specific to what went wrong (bad credentials vs. rate limiting vs. a malformed request, etc.) instead of a single generic "API error" string.
 
-Arguments are checked against the field types and bounds in each tool's `inputSchema` before any API call (unknown extra fields are ignored, as the schemas do not set `additionalProperties: false`): required fields must be present, `max` must be an integer from 1 to 100, and `id`, `since` and `before` must be integers. A call that fails this check (for example a missing `q`, a string `id` or `max: 500`) comes back as a tool result with `isError: true` and a message listing the expected arguments, so the model can correct the call.
+Arguments are checked against the field types and bounds in each tool's `inputSchema` before any API call (which sets `additionalProperties: false`): unknown arguments are refused with an error that names them and lists the valid ones, required fields must be present, `max` must be an integer from 1 to 100, and `id`, `since` and `before` must be integers. A call that fails this check (for example a missing `q`, a string `id` or `max: 500`) comes back as a tool result with `isError: true` and a message listing the expected arguments, so the model can correct the call.
 
 Two failures come back as JSON-RPC errors (`McpError`), not as `isError` tool results:
 

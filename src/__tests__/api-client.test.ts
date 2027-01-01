@@ -91,7 +91,7 @@ describe("PodcastIndexApiClient", () => {
       await client.searchByPerson({ q: "Conor Bronsdon" });
       expect(mockGet).toHaveBeenCalledWith(
         "/search/byperson",
-        expect.objectContaining({ params: { q: "Conor Bronsdon" } })
+        expect.objectContaining({ params: { q: "Conor Bronsdon", max: 10 } })
       );
     });
 
@@ -107,7 +107,7 @@ describe("PodcastIndexApiClient", () => {
       await client.searchByTerm({ q: "AI" });
       expect(mockGet).toHaveBeenCalledWith(
         "/search/byterm",
-        expect.objectContaining({ params: { q: "AI" } })
+        expect.objectContaining({ params: { q: "AI", max: 10 } })
       );
     });
 
@@ -139,11 +139,11 @@ describe("PodcastIndexApiClient", () => {
   });
 
   describe("trendingPodcasts", () => {
-    it("calls correct endpoint with no params", async () => {
+    it("calls correct endpoint with the advertised default max", async () => {
       await client.trendingPodcasts({});
       expect(mockGet).toHaveBeenCalledWith(
         "/podcasts/trending",
-        expect.objectContaining({ params: {} })
+        expect.objectContaining({ params: { max: 10 } })
       );
     });
 
@@ -159,7 +159,7 @@ describe("PodcastIndexApiClient", () => {
       await client.episodesByFeedId({ id: 100 });
       expect(mockGet).toHaveBeenCalledWith(
         "/episodes/byfeedid",
-        expect.objectContaining({ params: { id: 100 } })
+        expect.objectContaining({ params: { id: 100, max: 10 } })
       );
     });
 
@@ -201,14 +201,14 @@ describe("PodcastIndexApiClient", () => {
       await client.searchByTitle({ q: "Chain of Thought" });
       expect(mockGet).toHaveBeenCalledWith(
         "/search/bytitle",
-        expect.objectContaining({ params: { q: "Chain of Thought" } })
+        expect.objectContaining({ params: { q: "Chain of Thought", max: 10 } })
       );
     });
 
     it("includes optional params when provided", async () => {
-      await client.searchByTitle({ q: "AI", max: 5, clean: true, fulltext: true });
+      await client.searchByTitle({ q: "AI", max: 5, similar: true, clean: true, fulltext: true });
       const params = mockGet.mock.calls[0][1].params;
-      expect(params).toEqual({ q: "AI", max: 5, clean: true, fulltext: true });
+      expect(params).toEqual({ q: "AI", max: 5, similar: true, clean: true, fulltext: true });
     });
   });
 
@@ -229,11 +229,11 @@ describe("PodcastIndexApiClient", () => {
   });
 
   describe("episodesLive", () => {
-    it("calls correct endpoint with no params", async () => {
+    it("calls correct endpoint with the advertised default max", async () => {
       await client.episodesLive({});
       expect(mockGet).toHaveBeenCalledWith(
         "/episodes/live",
-        expect.objectContaining({ params: {} })
+        expect.objectContaining({ params: { max: 10 } })
       );
     });
 

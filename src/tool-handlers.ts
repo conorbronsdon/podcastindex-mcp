@@ -2,6 +2,7 @@ import { McpError, ErrorCode, type CallToolResult } from "@modelcontextprotocol/
 import axios from "axios";
 import { PodcastIndexApiClient } from "./api-client.js";
 import { PodcastIndexError, extractErrorDetail } from "./errors.js";
+import { toolResult } from "./tool-result.js";
 import {
   isSearchByPersonArgs,
   isSearchByTermArgs,
@@ -52,10 +53,11 @@ export const TOOLS = [
   {
     name: "search_by_person",
     description:
-      "Search for podcast episodes where a specific person appeared as host or guest. Returns episodes across all indexed podcasts — useful for tracking appearances beyond your own show.",
+      "Search all indexed podcasts for episodes that mention a person. Matches the name in person tags, episode title, episode description, feed owner, and feed author, so a result can be an episode that only talks about the person. Check the title and description before calling a result a host or guest appearance; if the name is not in the shortened description, get the rest from episode_by_id with fulltext: true.",
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         q: {
           type: "string",
@@ -69,7 +71,7 @@ export const TOOLS = [
         },
         fulltext: {
           type: "boolean",
-          description: "Return full text descriptions (default false)",
+          description: "Return full descriptions; without it the API cuts them to 100 words (default false)",
         },
       },
       required: ["q"],
@@ -78,10 +80,11 @@ export const TOOLS = [
   {
     name: "search_by_term",
     description:
-      "Full-text search across all podcasts in the index. Search by topic, show name, or keyword to find relevant podcasts.",
+      "Search for podcasts whose title, author, or owner matches the search terms. Does not search podcast or episode descriptions, so a topic search only finds shows with that word in their title, author, or owner.",
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         q: {
           type: "string",
@@ -99,7 +102,7 @@ export const TOOLS = [
         },
         fulltext: {
           type: "boolean",
-          description: "Return full text descriptions (default false)",
+          description: "Return full descriptions; without it the API cuts them to 100 words (default false)",
         },
       },
       required: ["q"],
@@ -112,6 +115,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         url: {
           type: "string",
@@ -128,6 +132,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -144,6 +149,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -175,6 +181,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -192,7 +199,7 @@ export const TOOLS = [
         },
         fulltext: {
           type: "boolean",
-          description: "Return full text descriptions (default false)",
+          description: "Return full descriptions; without it the API cuts them to 100 words (default false)",
         },
       },
       required: ["id"],
@@ -205,6 +212,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -214,7 +222,7 @@ export const TOOLS = [
         },
         excludeString: {
           type: "string",
-          description: "Exclude episodes containing this string in title",
+          description: "Exclude episodes containing this string in the title or URLs. Can return fewer than max results.",
         },
         before: {
           type: "integer",
@@ -222,7 +230,7 @@ export const TOOLS = [
         },
         fulltext: {
           type: "boolean",
-          description: "Return full text descriptions (default false)",
+          description: "Return full descriptions; without it the API cuts them to 100 words (default false)",
         },
       },
     },
@@ -233,20 +241,26 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {},
     },
   },
   {
     name: "search_by_title",
     description:
-      "Search for podcasts by title. Narrower than search_by_term, which also matches descriptions and other feed metadata — use this when you already know (or are guessing at) the show name.",
+      "Search for podcasts by exact title (case-insensitive). By default the whole title must match: \"everything everywhere daily\" finds Everything Everywhere Daily, \"everything everywhere\" does not. If you have only part of the title, or get no results, set similar: true or use search_by_term before concluding that a podcast is not indexed.",
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         q: {
           type: "string",
-          description: 'Podcast title to search for (e.g. "Chain of Thought")',
+          description: 'Full podcast title to search for (e.g. "Chain of Thought")',
+        },
+        similar: {
+          type: "boolean",
+          description: "Also return podcasts with similar titles, not only exact matches (default false)",
         },
         max: {
           type: "integer",
@@ -260,7 +274,7 @@ export const TOOLS = [
         },
         fulltext: {
           type: "boolean",
-          description: "Return full text descriptions (default false)",
+          description: "Return full descriptions; without it the API cuts them to 100 words (default false)",
         },
       },
       required: ["q"],
@@ -273,6 +287,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -280,7 +295,7 @@ export const TOOLS = [
         },
         fulltext: {
           type: "boolean",
-          description: "Return full text descriptions (default false)",
+          description: "Return full descriptions; without it the API cuts them to 100 words (default false)",
         },
       },
       required: ["id"],
@@ -293,6 +308,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -310,6 +326,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -326,6 +343,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         guid: {
           type: "string",
@@ -342,6 +360,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         id: {
           type: "integer",
@@ -358,6 +377,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         url: {
           type: "string",
@@ -374,6 +394,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -403,10 +424,11 @@ export const TOOLS = [
   {
     name: "recent_new_feeds",
     description:
-      "Get podcast feeds newly added to the Podcast Index, in the order they were added. Useful for discovering brand-new shows before they show up in other searches.",
+      "Get podcast feeds newly added to the Podcast Index. By default covers the past 24 hours, newest first. Useful for discovering brand-new shows before they show up in other searches.",
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {
         max: {
           type: "integer",
@@ -436,6 +458,7 @@ export const TOOLS = [
     annotations: READ_ONLY,
     inputSchema: {
       type: "object" as const,
+      additionalProperties: false as const,
       properties: {},
     },
   },
@@ -476,6 +499,28 @@ function invalidArguments(name: string): CallToolResult {
   };
 }
 
+/**
+ * Refuses arguments the tool does not advertise. Dropping them silently would let a mistyped filter
+ * return unfiltered results that look filtered. The agent-feedback wrapper removes `intent` before
+ * this runs. Unknown tool names fall through to the dispatcher's MethodNotFound error.
+ */
+function unknownArguments(name: string, args: unknown): CallToolResult | null {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool || typeof args !== "object" || args === null || Array.isArray(args)) return null;
+  const unknown = Object.keys(args).filter((key) => !Object.hasOwn(tool.inputSchema.properties, key));
+  if (!unknown.length) return null;
+  const names = unknown.map((key) => JSON.stringify(key)).join(", ");
+  const valid = Object.keys(tool.inputSchema.properties).length
+    ? `Valid arguments: ${describeArguments(tool)}`
+    : "This tool takes no arguments.";
+  return {
+    content: [
+      { type: "text" as const, text: `Unknown argument${unknown.length > 1 ? "s" : ""} for ${name}: ${names}. ${valid}` },
+    ],
+    isError: true,
+  };
+}
+
 export class ToolHandlers {
   private apiClient: PodcastIndexApiClient;
   private hasCredentials: boolean;
@@ -489,6 +534,8 @@ export class ToolHandlers {
     if (!this.hasCredentials) {
       throw new McpError(ErrorCode.InvalidRequest, MISSING_CREDENTIALS_MESSAGE);
     }
+    const refused = unknownArguments(name, args);
+    if (refused) return refused;
     try {
       switch (name) {
         case "search_by_person": {
@@ -496,7 +543,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.searchByPerson(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "search_by_term": {
@@ -504,7 +551,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.searchByTerm(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "podcast_by_feed_url": {
@@ -512,7 +559,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.podcastByFeedUrl(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "podcast_by_feed_id": {
@@ -520,7 +567,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.podcastByFeedId(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "trending_podcasts": {
@@ -528,7 +575,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.trendingPodcasts(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "episodes_by_feed_id": {
@@ -536,7 +583,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.episodesByFeedId(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "recent_episodes": {
@@ -544,7 +591,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.recentEpisodes(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "categories_list": {
@@ -552,7 +599,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.categoriesList();
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "search_by_title": {
@@ -560,7 +607,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.searchByTitle(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "episode_by_id": {
@@ -568,7 +615,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.episodeById(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "episodes_live": {
@@ -576,7 +623,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.episodesLive(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "podcast_by_itunes_id": {
@@ -584,7 +631,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.podcastByItunesId(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "podcast_by_guid": {
@@ -592,7 +639,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.podcastByGuid(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "value_by_feed_id": {
@@ -600,7 +647,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.valueByFeedId(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "value_by_feed_url": {
@@ -608,7 +655,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.valueByFeedUrl(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "recent_feeds": {
@@ -616,7 +663,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.recentFeeds(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "recent_new_feeds": {
@@ -624,7 +671,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.recentNewFeeds(args);
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         case "stats_current": {
@@ -632,7 +679,7 @@ export class ToolHandlers {
             return invalidArguments(name);
           }
           const data = await this.apiClient.statsCurrent();
-          return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
+          return toolResult(data);
         }
 
         default:

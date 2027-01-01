@@ -133,16 +133,18 @@ export function isCategoriesListArgs(args: unknown): args is CategoriesListArgs 
 export interface SearchByTitleArgs {
   q: string;
   max?: number;
+  similar?: boolean;
   clean?: boolean;
   fulltext?: boolean;
 }
 
 export function isSearchByTitleArgs(args: unknown): args is SearchByTitleArgs {
   if (!isPlainObject(args)) return false;
-  const { q, max, clean, fulltext } = args as SearchByTitleArgs;
+  const { q, max, similar, clean, fulltext } = args as SearchByTitleArgs;
   return (
     typeof q === "string" &&
     isOptionalMax(max) &&
+    (similar === undefined || typeof similar === "boolean") &&
     (clean === undefined || typeof clean === "boolean") &&
     (fulltext === undefined || typeof fulltext === "boolean")
   );
