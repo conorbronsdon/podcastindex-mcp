@@ -134,7 +134,7 @@ All 18 Podcast Index tools are read-only: each declares the MCP [tool annotation
 
 ### Response size
 
-List tools return 10 results unless you pass `max` (`recent_feeds` and `recent_new_feeds` return 40). Responses are compact JSON. When a list response is over 60,000 characters, the server cuts its descriptions to the longest limit that fits, from 4,000 down to 250 characters, and adds a second text block that says so. It never removes entries, so a call with `max` near 100 can still go over that size. Single-podcast and single-episode lookups are never cut.
+List tools that take `max` return 10 results unless you pass it (`recent_feeds` and `recent_new_feeds` return 40). `categories_list` takes no arguments and returns the full list. Responses are compact JSON. When a list response is over 60,000 characters, the server cuts its descriptions to the longest limit that fits, from 4,000 down to 250 characters, and adds a second text block that says so. It never removes entries, so a call with `max` near 100 can still go over that size. Single-podcast and single-episode lookups are never cut.
 
 ### Typed errors
 
